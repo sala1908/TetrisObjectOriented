@@ -8,6 +8,9 @@ A tetris clone coded in Java 25 (Swing) with a focus on object oriented design p
 ```
 (`gradlew.bat` on Windows.) Controls: arrows move/rotate/soft drop, Space hard drop, P pause, N new game.
 
+## Tests
+There are currently 4 tests, ControllerTest, EventPublisherTest, BoardAndPieceTest, GameModelTest, and SwingEventDispatchObserverTest. 
+
 ## Architecture
 The model knows nothing about Swing. It publishes events; views subscribe.
 
