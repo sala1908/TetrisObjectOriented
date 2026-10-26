@@ -1,0 +1,184 @@
+package tetris.model;
+
+import tetris.event.EventPublisher;
+import tetris.event.GameEvent.*;
+import tetris.event.GameObserver;
+import tetris.event.Subject;
+
+import java.util.Objects;
+
+/**
+ * Game rules and state. Accepts commands via {@link GameControls} and announces every
+ * change as a {@link tetris.event.GameEvent}; it knows nothing about any UI.
+ * All collaborators are injected.
+ */
+public class GameModel implements GameControls, Subject {
+    private static final int LINES_PER_LEVEL = 10;
+    private static final int PIECE_BOX_WIDTH = 4;
+
+    private final Board board;
+    private final PieceFactory pieceFactory;
+    private final PieceSource pieceSource;
+    private final ScoringStrategy scoring;
+    private final EventPublisher publisher;
+
+    private GameStatus status = GameStatus.GAME_OVER;
+    private Piece active;
+    private PieceType next;
+    private int score;
+    private int lines;
+    private int level = 1;
+
+    public GameModel(Board board, PieceFactory pieceFactory, PieceSource pieceSource,
+                     ScoringStrategy scoring, EventPublisher publisher) {
+        this.board = Objects.requireNonNull(board);
+        this.pieceFactory = Objects.requireNonNull(pieceFactory);
+        this.pieceSource = Objects.requireNonNull(pieceSource);
+        this.scoring = Objects.requireNonNull(scoring);
+        this.publisher = Objects.requireNonNull(publisher);
+    }
+
+    @Override
+    public void addObserver(GameObserver observer) {
+        publisher.addObserver(observer);
+    }
+
+    @Override
+    public void removeObserver(GameObserver observer) {
+        publisher.removeObserver(observer);
+    }
+
+    @Override
+    public void start() {
+        board.clear();
+        score = 0;
+        lines = 0;
+        level = 1;
+        next = pieceSource.next();
+        setStatus(GameStatus.RUNNING);
+        publisher.publish(new BoardChanged(board.snapshot()));
+        publishScore();
+        spawn();
+    }
+
+    @Override
+    public void moveLeft() {
+        if (isRunning()) {
+            tryMove(-1, 0);
+        }
+    }
+
+    @Override
+    public void moveRight() {
+        if (isRunning()) {
+            tryMove(1, 0);
+        }
+    }
+
+    @Override
+    public void rotate() {
+        if (!isRunning()) {
+            return;
+        }
+        Piece rotated = active.rotatedClockwise();
+        if (board.fits(rotated.cells())) {
+            active = rotated;
+            publishActive();
+        }
+    }
+
+    @Override
+    public void softDrop() {
+        if (!isRunning()) {
+            return;
+        }
+        if (tryMove(0, 1)) {
+            score++;
+            publishScore();
+        } else {
+            lockActive();
+        }
+    }
+
+    @Override
+    public void hardDrop() {
+        if (!isRunning()) {
+            return;
+        }
+        int distance = 0;
+        while (tryMove(0, 1)) {
+            distance++;
+        }
+        score += 2 * distance;
+        lockActive();
+    }
+
+    @Override
+    public void tick() {
+        if (isRunning() && !tryMove(0, 1)) {
+            lockActive();
+        }
+    }
+
+    @Override
+    public void togglePause() {
+        switch (status) {
+            case RUNNING -> setStatus(GameStatus.PAUSED);
+            case PAUSED -> setStatus(GameStatus.RUNNING);
+            case GAME_OVER -> { }
+        }
+    }
+
+    private boolean isRunning() {
+        return status == GameStatus.RUNNING;
+    }
+
+    private boolean tryMove(int dx, int dy) {
+        Piece moved = active.movedBy(dx, dy);
+        if (!board.fits(moved.cells())) {
+            return false;
+        }
+        active = moved;
+        publishActive();
+        return true;
+    }
+
+    private void lockActive() {
+        board.lock(active.cells(), active.type());
+        int cleared = board.clearFullLines();
+        publisher.publish(new BoardChanged(board.snapshot()));
+        if (cleared > 0) {
+            score += scoring.pointsFor(cleared, level);
+            lines += cleared;
+            level = lines / LINES_PER_LEVEL + 1;
+            publisher.publish(new LinesCleared(cleared));
+        }
+        publishScore();
+        spawn();
+    }
+
+    private void spawn() {
+        PieceType type = next;
+        next = pieceSource.next();
+        publisher.publish(new NextPieceChanged(next));
+        active = pieceFactory.create(type, (board.width() - PIECE_BOX_WIDTH) / 2, 0);
+        if (board.fits(active.cells())) {
+            publishActive();
+        } else {
+            setStatus(GameStatus.GAME_OVER);
+        }
+    }
+
+    private void setStatus(GameStatus newStatus) {
+        status = newStatus;
+        publisher.publish(new GameStatusChanged(newStatus));
+    }
+
+    private void publishActive() {
+        publisher.publish(new ActivePieceChanged(active.type(), active.cells()));
+    }
+
+    private void publishScore() {
+        publisher.publish(new ScoreChanged(score, level, lines));
+    }
+}
