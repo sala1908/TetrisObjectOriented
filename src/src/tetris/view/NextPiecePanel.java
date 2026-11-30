@@ -1,6 +1,7 @@
 package tetris.view;
 
 import tetris.event.GameEvent.NextPieceChanged;
+import tetris.event.GameEvent.ScoreChanged;
 import tetris.model.PieceFactory;
 import tetris.model.PieceType;
 import tetris.model.Position;
@@ -15,20 +16,31 @@ public class NextPiecePanel extends GamePanel {
     private static final int PREVIEW_CELLS = 5;
 
     private final PieceFactory pieceFactory;
-    private final ColorScheme colors;
+    private final ColorSchemeStrategy schemes;
     private final int cellSize;
+    private ColorScheme colors;
 
     private PieceType type;
     private List<Position> cells = List.of();
 
-    public NextPiecePanel(PieceFactory pieceFactory, ColorScheme colors, int cellSize) {
+    public NextPiecePanel(PieceFactory pieceFactory,     ColorSchemeStrategy schemes, int cellSize) {
         this.pieceFactory = Objects.requireNonNull(pieceFactory);
-        this.colors = Objects.requireNonNull(colors);
+            this.schemes = Objects.requireNonNull(schemes);
         this.cellSize = cellSize;
         setPreferredSize(new Dimension(PREVIEW_CELLS * cellSize, PREVIEW_CELLS * cellSize));
-        setBackground(colors.background());
+            applyScheme(schemes.forLevel(1));
     }
 
+        private void applyScheme(ColorScheme scheme) {
+            colors = scheme;
+            setBackground(scheme.background());
+        }
+
+        @Override
+        public void onScoreChanged(ScoreChanged event) {
+            applyScheme(schemes.forLevel(event.level()));
+            repaint();
+        }
     @Override
     public void onNextPieceChanged(NextPieceChanged event) {
         type = event.type();

@@ -16,8 +16,11 @@ import tetris.model.rules.ClassicScoringStrategy;
 import tetris.model.rules.RandomPieceSource;
 import tetris.view.BoardPanel;
 import tetris.view.ColorScheme;
+import tetris.view.ColorSchemeStrategy;
 import tetris.view.DefaultColorScheme;
 import tetris.view.GameFrame;
+import tetris.view.LevelColorSchemeStrategy;
+import tetris.view.LevelTwoBlackColorScheme;
 import tetris.view.NextPiecePanel;
 import tetris.view.ScorePanel;
 import tetris.view.SwingEventDispatchObserver;
@@ -37,7 +40,8 @@ public class GameBuilder {
     private PieceSource pieceSource = new RandomPieceSource(new Random());
     private ScoringStrategy scoring = new ClassicScoringStrategy();
     private SpeedStrategy speed = new LevelSpeedStrategy();
-    private ColorScheme colors = new DefaultColorScheme();
+    private ColorSchemeStrategy colors =
+            new LevelColorSchemeStrategy(new DefaultColorScheme(), new LevelTwoBlackColorScheme());
 
     public GameBuilder boardSize(int columns, int rows) {
         this.columns = columns;
@@ -65,9 +69,13 @@ public class GameBuilder {
         return this;
     }
 
-    public GameBuilder colors(ColorScheme colors) {
+    public GameBuilder colors(ColorSchemeStrategy colors) {
         this.colors = colors;
         return this;
+    }
+
+    public GameBuilder colors(ColorScheme colors) {
+        return colors(level -> colors);
     }
 
     /** Builds Swing components, so call on the event dispatch thread. */

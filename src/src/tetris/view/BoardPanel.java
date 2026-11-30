@@ -3,6 +3,7 @@ package tetris.view;
 import tetris.event.GameEvent.ActivePieceChanged;
 import tetris.event.GameEvent.BoardChanged;
 import tetris.event.GameEvent.GameStatusChanged;
+import tetris.event.GameEvent.ScoreChanged;
 import tetris.model.BoardView;
 import tetris.model.GameStatus;
 import tetris.model.PieceType;
@@ -21,22 +22,33 @@ public class BoardPanel extends GamePanel {
     private final int cols;
     private final int rows;
     private final int cellSize;
-    private final ColorScheme colors;
+    private final ColorSchemeStrategy schemes;
+    private ColorScheme colors;
 
     private BoardView board;
     private PieceType activeType;
     private List<Position> activeCells = List.of();
     private GameStatus status;
 
-    public BoardPanel(int cols, int rows, int cellSize, ColorScheme colors) {
+    public BoardPanel(int cols, int rows,     int cellSize, ColorSchemeStrategy schemes) {
         this.cols = cols;
         this.rows = rows;
         this.cellSize = cellSize;
-        this.colors = Objects.requireNonNull(colors);
+            this.schemes = Objects.requireNonNull(schemes);
         setPreferredSize(new Dimension(cols * cellSize, rows * cellSize));
-        setBackground(colors.background());
+            applyScheme(schemes.forLevel(1));
     }
 
+        private void applyScheme(ColorScheme scheme) {
+            colors = scheme;
+            setBackground(scheme.background());
+        }
+
+        @Override
+        public void onScoreChanged(ScoreChanged event) {
+            applyScheme(schemes.forLevel(event.level()));
+            repaint();
+        }
     @Override
     public void onBoardChanged(BoardChanged event) {
         board = event.board();
