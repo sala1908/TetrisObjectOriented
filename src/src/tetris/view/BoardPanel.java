@@ -80,11 +80,44 @@ public class BoardPanel extends GamePanel {
         }
         drawLockedCells(g);
         if (activeType != null && status != GameStatus.GAME_OVER) {
+            drawGhost(g);
             for (Position p : activeCells) {
                 drawCell(g, p.x() * cellSize, p.y() * cellSize, cellSize, colors.colorFor(activeType));
             }
         }
         drawOverlay(g);
+    }
+
+    private void drawGhost(Graphics2D g) {
+        int drop = ghostDropDistance();
+        Color base = colors.colorFor(activeType);
+        Color fill = new Color(base.getRed(), base.getGreen(), base.getBlue(), 70);
+        for (Position p : activeCells) {
+            int px = p.x() * cellSize;
+            int py = (p.y() + drop) * cellSize;
+            g.setColor(fill);
+            g.fillRect(px + 1, py + 1, cellSize - 2, cellSize - 2);
+            g.setColor(base);
+            g.drawRect(px + 1, py + 1, cellSize - 3, cellSize - 3);
+        }
+    }
+
+    private int ghostDropDistance() {
+        int drop = 0;
+        while (canShift(drop + 1)) {
+            drop++;
+        }
+        return drop;
+    }
+
+    private boolean canShift(int dy) {
+        for (Position p : activeCells) {
+            int y = p.y() + dy;
+            if (y >= rows || (board != null && y >= 0 && board.cellAt(p.x(), y).isPresent())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void drawLockedCells(Graphics2D g) {
