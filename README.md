@@ -9,7 +9,7 @@ A tetris clone coded in Java 25 (Swing) with a focus on object oriented design p
 (`gradlew.bat` on Windows.) Controls: arrows move/rotate/soft drop, Space hard drop, C hold piece, P pause, N new game.
 
 ## Tests
-There are currently 5 test classes: ControllerTest, EventPublisherTest, BoardAndPieceTest, GameModelTest, and SwingEventDispatchObserverTest.
+There are currently 6 test classes: ControllerTest, EventPublisherTest, BoardAndPieceTest, GameModelTest, SwingEventDispatchObserverTest, and GameBuilderTest (builds the real Swing game; skipped on headless machines).
 
 ## Features
 - Start screen explaining scoring and controls; choose starting level, gravity (normal / high), piece mode (random / hell: only O and Z), color theme (Classic, Neon, Pastel, Retro green, with preview) and whether holding is allowed.
