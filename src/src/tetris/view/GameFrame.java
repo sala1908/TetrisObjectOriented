@@ -51,8 +51,8 @@ public class GameFrame extends JFrame {
         add(game, GAME_CARD);
         getRootPane().setDefaultButton(start.startButton());
         pack();
-        setResizable(false);
         setLocationRelativeTo(null);
+        setExtendedState(MAXIMIZED_BOTH);
     }
 
     public void setHoldVisible(boolean visible) {

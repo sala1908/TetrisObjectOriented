@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
+ * Observer Pattern, GameModel Subject: BoardPanel, GamePanel, HoldPanel, Game loop are Subscribers
  * Game rules and state. Accepts commands via {@link GameControls} and announces every
  * change as a {@link tetris.event.GameEvent}; it knows nothing about any UI.
  * All collaborators are injected.

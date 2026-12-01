@@ -117,6 +117,18 @@ public class BoardPanel extends GamePanel {
 
     @Override
     protected void drawContent(Graphics2D g) {
+        java.awt.geom.AffineTransform original = g.getTransform();
+        double boardW = cols * cellSize;
+        double boardH = rows * cellSize;
+        double scale = Math.min(getWidth() / boardW, getHeight() / boardH);
+        g.translate((getWidth() - boardW * scale) / 2, (getHeight() - boardH * scale) / 2);
+        g.scale(scale, scale);
+        drawBoard(g);
+        g.setTransform(original);
+        drawOverlay(g);
+    }
+
+    private void drawBoard(Graphics2D g) {
         g.setColor(colors.gridLine());
         for (int x = 1; x < cols; x++) {
             g.drawLine(x * cellSize, 0, x * cellSize, rows * cellSize);
@@ -134,7 +146,6 @@ public class BoardPanel extends GamePanel {
         for (ScorePopup popup : popups) {
             popup.draw(g);
         }
-        drawOverlay(g);
     }
 
     private void drawGhost(Graphics2D g) {

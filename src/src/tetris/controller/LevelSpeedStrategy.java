@@ -1,6 +1,7 @@
 package tetris.controller;
 
 /** Gets 70 ms faster per level, never faster than 100 ms. */
+
 public class LevelSpeedStrategy implements SpeedStrategy {
     private static final int START_DELAY = 800;
     private static final int STEP = 70;
