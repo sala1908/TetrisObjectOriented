@@ -19,6 +19,7 @@ class ControllerTest {
         final List<String> calls = new ArrayList<>();
 
         public void start() { calls.add("start"); }
+        public void start(int startLevel) { calls.add("start" + startLevel); }
         public void moveLeft() { calls.add("left"); }
         public void moveRight() { calls.add("right"); }
         public void rotate() { calls.add("rotate"); }

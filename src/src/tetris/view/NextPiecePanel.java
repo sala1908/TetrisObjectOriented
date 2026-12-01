@@ -16,7 +16,7 @@ public class NextPiecePanel extends GamePanel {
     private static final int PREVIEW_CELLS = 5;
 
     private final PieceFactory pieceFactory;
-    private final ColorSchemeStrategy schemes;
+    private final LevelSchemeFlasher flasher;
     private final int cellSize;
     private ColorScheme colors;
 
@@ -25,22 +25,23 @@ public class NextPiecePanel extends GamePanel {
 
     public NextPiecePanel(PieceFactory pieceFactory,     ColorSchemeStrategy schemes, int cellSize) {
         this.pieceFactory = Objects.requireNonNull(pieceFactory);
-            this.schemes = Objects.requireNonNull(schemes);
+        Objects.requireNonNull(schemes);
         this.cellSize = cellSize;
         setPreferredSize(new Dimension(PREVIEW_CELLS * cellSize, PREVIEW_CELLS * cellSize));
-            applyScheme(schemes.forLevel(1));
+        flasher = new LevelSchemeFlasher(schemes, this::applyScheme);
     }
 
-        private void applyScheme(ColorScheme scheme) {
-            colors = scheme;
-            setBackground(scheme.background());
-        }
+    private void applyScheme(ColorScheme scheme) {
+        colors = scheme;
+        setBackground(scheme.background());
+        repaint();
+    }
 
-        @Override
-        public void onScoreChanged(ScoreChanged event) {
-            applyScheme(schemes.forLevel(event.level()));
-            repaint();
-        }
+    @Override
+    public void onScoreChanged(ScoreChanged event) {
+        flasher.levelReached(event.level());
+    }
+
     @Override
     public void onNextPieceChanged(NextPieceChanged event) {
         type = event.type();

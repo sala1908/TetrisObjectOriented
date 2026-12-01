@@ -18,13 +18,15 @@ import tetris.view.BoardPanel;
 import tetris.view.ColorScheme;
 import tetris.view.ColorSchemeStrategy;
 import tetris.view.DefaultColorScheme;
+import tetris.view.DevMenuBar;
 import tetris.view.GameFrame;
-import tetris.view.LevelColorSchemeStrategy;
-import tetris.view.LevelTwoBlackColorScheme;
+import tetris.view.HueShiftColorSchemeStrategy;
 import tetris.view.NextPiecePanel;
 import tetris.view.ScorePanel;
+import tetris.view.StartPanel;
 import tetris.view.SwingEventDispatchObserver;
 
+import java.lang.management.ManagementFactory;
 import java.util.Random;
 
 /**
@@ -40,8 +42,9 @@ public class GameBuilder {
     private PieceSource pieceSource = new RandomPieceSource(new Random());
     private ScoringStrategy scoring = new ClassicScoringStrategy();
     private SpeedStrategy speed = new LevelSpeedStrategy();
+    private boolean debug = isDebugEnvironment();
     private ColorSchemeStrategy colors =
-            new LevelColorSchemeStrategy(new DefaultColorScheme(), new LevelTwoBlackColorScheme());
+            new HueShiftColorSchemeStrategy(new DefaultColorScheme());
 
     public GameBuilder boardSize(int columns, int rows) {
         this.columns = columns;
@@ -69,6 +72,20 @@ public class GameBuilder {
         return this;
     }
 
+    /** Enables the dev menu. Defaults to on with -Dtetris.debug=true or when a debugger is attached. */
+    public GameBuilder debug(boolean debug) {
+        this.debug = debug;
+        return this;
+    }
+
+    private static boolean isDebugEnvironment() {
+        if (Boolean.getBoolean("tetris.debug")) {
+            return true;
+        }
+        return ManagementFactory.getRuntimeMXBean().getInputArguments().stream()
+                .anyMatch(a -> a.startsWith("-agentlib:jdwp") || a.startsWith("-Xrunjdwp"));
+    }
+
     public GameBuilder colors(ColorSchemeStrategy colors) {
         this.colors = colors;
         return this;
@@ -93,8 +110,19 @@ public class GameBuilder {
         subscribe(model, scorePanel);
         subscribe(model, loop);
 
-        GameFrame frame = new GameFrame(boardPanel, nextPanel, scorePanel);
-        new InputController(model, InputController.defaultBindings()).install(frame.getRootPane());
+        InputController input = new InputController(model, InputController.defaultBindings());
+        GameFrame[] frameRef = new GameFrame[1];
+        StartPanel startPanel = new StartPanel(startLevel -> {
+            input.install(frameRef[0].getRootPane());
+            frameRef[0].showGame();
+            model.start(startLevel);
+        });
+        GameFrame frame = new GameFrame(startPanel, boardPanel, nextPanel, scorePanel);
+        frameRef[0] = frame;
+        if (debug) {
+            frame.setJMenuBar(new DevMenuBar(model));
+            frame.pack();
+        }
         return new Game(model, frame, loop);
     }
 

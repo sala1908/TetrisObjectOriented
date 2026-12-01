@@ -8,6 +8,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Component;
 
 /** Lays out the already-built panels; owns no game logic. */
@@ -15,7 +16,12 @@ public class GameFrame extends JFrame {
     private static final String HELP = "<html>&larr; &rarr; move<br>&uarr; rotate<br>&darr; soft drop"
             + "<br>Space hard drop<br>P pause<br>N new game</html>";
 
-    public GameFrame(BoardPanel board, NextPiecePanel next, ScorePanel score) {
+    private static final String START_CARD = "start";
+    private static final String GAME_CARD = "game";
+
+    private final CardLayout cards = new CardLayout();
+
+    public GameFrame(StartPanel start, BoardPanel board, NextPiecePanel next, ScorePanel score) {
         super("Tetris");
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
@@ -29,11 +35,22 @@ public class GameFrame extends JFrame {
         side.add(Box.createVerticalStrut(16));
         side.add(left(new JLabel(HELP)));
 
-        add(board, BorderLayout.CENTER);
-        add(side, BorderLayout.EAST);
+        JPanel game = new JPanel(new BorderLayout());
+        game.add(board, BorderLayout.CENTER);
+        game.add(side, BorderLayout.EAST);
+
+        setLayout(cards);
+        add(start, START_CARD);
+        add(game, GAME_CARD);
+        getRootPane().setDefaultButton(start.startButton());
         pack();
         setResizable(false);
         setLocationRelativeTo(null);
+    }
+
+    /** Replaces the start screen with the game view. */
+    public void showGame() {
+        cards.show(getContentPane(), GAME_CARD);
     }
 
     private static JComponent left(JComponent component) {

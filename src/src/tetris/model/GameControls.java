@@ -2,8 +2,11 @@ package tetris.model;
 
 /** The commands the outside world (controllers, loop) may issue. Implemented by the model. */
 public interface GameControls {
-    /** Starts a fresh game. */
+    /** Starts a fresh game at the most recently chosen level (1 by default). */
     void start();
+
+    /** Starts a fresh game at the given level; later {@link #start()} calls reuse it. */
+    void start(int startLevel);
 
     void moveLeft();
 

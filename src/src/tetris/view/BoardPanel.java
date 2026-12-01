@@ -22,7 +22,7 @@ public class BoardPanel extends GamePanel {
     private final int cols;
     private final int rows;
     private final int cellSize;
-    private final ColorSchemeStrategy schemes;
+    private final LevelSchemeFlasher flasher;
     private ColorScheme colors;
 
     private BoardView board;
@@ -34,21 +34,22 @@ public class BoardPanel extends GamePanel {
         this.cols = cols;
         this.rows = rows;
         this.cellSize = cellSize;
-            this.schemes = Objects.requireNonNull(schemes);
+        Objects.requireNonNull(schemes);
         setPreferredSize(new Dimension(cols * cellSize, rows * cellSize));
-            applyScheme(schemes.forLevel(1));
+        flasher = new LevelSchemeFlasher(schemes, this::applyScheme);
     }
 
-        private void applyScheme(ColorScheme scheme) {
-            colors = scheme;
-            setBackground(scheme.background());
-        }
+    private void applyScheme(ColorScheme scheme) {
+        colors = scheme;
+        setBackground(scheme.background());
+        repaint();
+    }
 
-        @Override
-        public void onScoreChanged(ScoreChanged event) {
-            applyScheme(schemes.forLevel(event.level()));
-            repaint();
-        }
+    @Override
+    public void onScoreChanged(ScoreChanged event) {
+        flasher.levelReached(event.level());
+    }
+
     @Override
     public void onBoardChanged(BoardChanged event) {
         board = event.board();

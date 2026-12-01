@@ -12,7 +12,7 @@ import java.util.Objects;
  * change as a {@link tetris.event.GameEvent}; it knows nothing about any UI.
  * All collaborators are injected.
  */
-public class GameModel implements GameControls, Subject {
+public class GameModel implements GameControls, DebugControls, Subject {
     private static final int LINES_PER_LEVEL = 10;
     private static final int PIECE_BOX_WIDTH = 4;
 
@@ -28,6 +28,7 @@ public class GameModel implements GameControls, Subject {
     private int score;
     private int lines;
     private int level = 1;
+    private int startLevel = 1;
 
     public GameModel(Board board, PieceFactory pieceFactory, PieceSource pieceSource,
                      ScoringStrategy scoring, EventPublisher publisher) {
@@ -49,11 +50,17 @@ public class GameModel implements GameControls, Subject {
     }
 
     @Override
+    public void start(int startLevel) {
+        this.startLevel = Math.max(1, startLevel);
+        start();
+    }
+
+    @Override
     public void start() {
         board.clear();
         score = 0;
-        lines = 0;
-        level = 1;
+        lines = (startLevel - 1) * LINES_PER_LEVEL;
+        level = startLevel;
         next = pieceSource.next();
         setStatus(GameStatus.RUNNING);
         publisher.publish(new BoardChanged(board.snapshot()));
@@ -127,6 +134,19 @@ public class GameModel implements GameControls, Subject {
             case PAUSED -> setStatus(GameStatus.RUNNING);
             case GAME_OVER -> { }
         }
+    }
+
+    @Override
+    public void addScore(int points) {
+        score = Math.max(0, score + points);
+        publishScore();
+    }
+
+    @Override
+    public void jumpToLevel(int target) {
+        level = Math.max(1, target);
+        lines = (level - 1) * LINES_PER_LEVEL;
+        publishScore();
     }
 
     private boolean isRunning() {
