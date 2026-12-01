@@ -45,6 +45,11 @@ public class BoardPanel extends GamePanel {
         repaint();
     }
 
+    /** Shows the scheme for the level immediately, with no flash. */
+    public void resetScheme(int level) {
+        flasher.reset(level);
+    }
+
     @Override
     public void onScoreChanged(ScoreChanged event) {
         flasher.levelReached(event.level());

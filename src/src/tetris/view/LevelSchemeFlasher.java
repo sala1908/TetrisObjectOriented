@@ -27,6 +27,13 @@ public class LevelSchemeFlasher {
         apply.accept(schemes.forLevel(level));
     }
 
+    /** Jumps straight to the level's scheme without flashing. */
+    public void reset(int newLevel) {
+        timer.stop();
+        level = newLevel;
+        apply.accept(schemes.forLevel(level));
+    }
+
     public void levelReached(int newLevel) {
         if (newLevel == level) {
             return;
