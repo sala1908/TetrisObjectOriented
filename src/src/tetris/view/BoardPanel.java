@@ -3,6 +3,8 @@ package tetris.view;
 import tetris.event.GameEvent.ActivePieceChanged;
 import tetris.event.GameEvent.BoardChanged;
 import tetris.event.GameEvent.GameStatusChanged;
+import tetris.event.GameEvent.DropType;
+import tetris.event.GameEvent.PiecePlaced;
 import tetris.event.GameEvent.ScoreChanged;
 import tetris.model.BoardView;
 import tetris.model.GameStatus;
@@ -14,6 +16,8 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Color;
+import javax.swing.Timer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -29,6 +33,8 @@ public class BoardPanel extends GamePanel {
     private PieceType activeType;
     private List<Position> activeCells = List.of();
     private GameStatus status;
+    private final List<ScorePopup> popups = new ArrayList<>();
+    private final Timer popupTimer = new Timer(16, e -> animatePopups());
 
     public BoardPanel(int cols, int rows,     int cellSize, ColorSchemeStrategy schemes) {
         this.cols = cols;
@@ -53,6 +59,41 @@ public class BoardPanel extends GamePanel {
     @Override
     public void onScoreChanged(ScoreChanged event) {
         flasher.levelReached(event.level());
+    }
+
+    @Override
+    public void onPiecePlaced(PiecePlaced event) {
+        if (event.points() <= 0 || event.cells().isEmpty()) {
+            return;
+        }
+        int minX = event.cells().stream().mapToInt(Position::x).min().orElse(0);
+        int maxX = event.cells().stream().mapToInt(Position::x).max().orElse(0);
+        int minY = event.cells().stream().mapToInt(Position::y).min().orElse(0);
+        int cx = (minX + maxX + 1) * cellSize / 2;
+        int cy = Math.max(minY * cellSize, 40);
+        popups.add(new ScorePopup("+" + event.points(), clampX(cx), cy, event.linesCleared() >= 4, rumbleFor(event.drop())));
+        popupTimer.start();
+    }
+
+    private static double rumbleFor(DropType drop) {
+        return switch (drop) {
+            case HARD -> 1.0;
+            case SOFT -> 0.3;
+            case GRAVITY -> 0.0;
+        };
+    }
+
+    private int clampX(int cx) {
+        int margin = 50;
+        return Math.max(margin, Math.min(cols * cellSize - margin, cx));
+    }
+
+    private void animatePopups() {
+        popups.removeIf(p -> !p.isAlive());
+        if (popups.isEmpty()) {
+            popupTimer.stop();
+        }
+        repaint();
     }
 
     @Override
@@ -89,6 +130,9 @@ public class BoardPanel extends GamePanel {
             for (Position p : activeCells) {
                 drawCell(g, p.x() * cellSize, p.y() * cellSize, cellSize, colors.colorFor(activeType));
             }
+        }
+        for (ScorePopup popup : popups) {
+            popup.draw(g);
         }
         drawOverlay(g);
     }

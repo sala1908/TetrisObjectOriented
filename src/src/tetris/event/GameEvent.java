@@ -27,6 +27,16 @@ public sealed interface GameEvent {
     record LinesCleared(int count) implements GameEvent {
     }
 
+    /** A piece locked into place, earning points (drop bonus plus any line-clear score). */
+    record PiecePlaced(int points, int linesCleared, DropType drop, List<Position> cells) implements GameEvent {
+        public PiecePlaced {
+            cells = List.copyOf(cells);
+        }
+    }
+
+    /** How the player brought the piece down: not at all (gravity), held soft drop, or hard drop. */
+    enum DropType { GRAVITY, SOFT, HARD }
+
     record ScoreChanged(int score, int level, int lines) implements GameEvent {
     }
 

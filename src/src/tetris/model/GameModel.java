@@ -2,9 +2,11 @@ package tetris.model;
 
 import tetris.event.EventPublisher;
 import tetris.event.GameEvent.*;
+import tetris.event.GameEvent.DropType;
 import tetris.event.GameObserver;
 import tetris.event.Subject;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -15,6 +17,7 @@ import java.util.Objects;
 public class GameModel implements GameControls, DebugControls, Subject {
     private static final int LINES_PER_LEVEL = 10;
     private static final int PIECE_BOX_WIDTH = 4;
+    private static final int SOFT_RUMBLE_ROWS = 5;
 
     private final Board board;
     private final PieceFactory pieceFactory;
@@ -29,6 +32,9 @@ public class GameModel implements GameControls, DebugControls, Subject {
     private int lines;
     private int level = 1;
     private int startLevel = 1;
+    private int dropPoints;
+    private int softRows;
+    private DropType dropType = DropType.GRAVITY;
 
     public GameModel(Board board, PieceFactory pieceFactory, PieceSource pieceSource,
                      ScoringStrategy scoring, EventPublisher publisher) {
@@ -58,6 +64,9 @@ public class GameModel implements GameControls, DebugControls, Subject {
     @Override
     public void start() {
         board.clear();
+        dropPoints = 0;
+        softRows = 0;
+        dropType = DropType.GRAVITY;
         score = 0;
         lines = (startLevel - 1) * LINES_PER_LEVEL;
         level = startLevel;
@@ -101,8 +110,13 @@ public class GameModel implements GameControls, DebugControls, Subject {
         }
         if (tryMove(0, 1)) {
             score++;
+            dropPoints++;
+            softRows++;
             publishScore();
         } else {
+            if (softRows >= SOFT_RUMBLE_ROWS) {
+                dropType = DropType.SOFT;
+            }
             lockActive();
         }
     }
@@ -117,6 +131,8 @@ public class GameModel implements GameControls, DebugControls, Subject {
             distance++;
         }
         score += 2 * distance;
+        dropPoints += 2 * distance;
+        dropType = DropType.HARD;
         lockActive();
     }
 
@@ -164,15 +180,24 @@ public class GameModel implements GameControls, DebugControls, Subject {
     }
 
     private void lockActive() {
-        board.lock(active.cells(), active.type());
+        List<Position> placedCells = active.cells();
+        board.lock(placedCells, active.type());
         int cleared = board.clearFullLines();
         publisher.publish(new BoardChanged(board.snapshot()));
+        int earned = dropPoints;
+        dropPoints = 0;
+        softRows = 0;
+        DropType drop = dropType;
+        dropType = DropType.GRAVITY;
         if (cleared > 0) {
-            score += scoring.pointsFor(cleared, level);
+            int linePoints = scoring.pointsFor(cleared, level);
+            earned += linePoints;
+            score += linePoints;
             lines += cleared;
             level = lines / LINES_PER_LEVEL + 1;
             publisher.publish(new LinesCleared(cleared));
         }
+        publisher.publish(new PiecePlaced(earned, cleared, drop, placedCells));
         publishScore();
         spawn();
     }
