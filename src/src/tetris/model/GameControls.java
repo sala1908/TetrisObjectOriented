@@ -22,4 +22,7 @@ public interface GameControls {
     void tick();
 
     void togglePause();
+
+    /** Swaps the falling piece with the held one (or the next piece if none is held). */
+    void hold();
 }

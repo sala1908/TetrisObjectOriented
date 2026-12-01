@@ -14,6 +14,7 @@ public interface GameListener extends GameObserver {
             case BoardChanged e -> onBoardChanged(e);
             case ActivePieceChanged e -> onActivePieceChanged(e);
             case NextPieceChanged e -> onNextPieceChanged(e);
+            case HeldPieceChanged e -> onHeldPieceChanged(e);
             case LinesCleared e -> onLinesCleared(e);
             case PiecePlaced e -> onPiecePlaced(e);
             case ScoreChanged e -> onScoreChanged(e);
@@ -28,6 +29,9 @@ public interface GameListener extends GameObserver {
     }
 
     default void onNextPieceChanged(NextPieceChanged event) {
+    }
+
+    default void onHeldPieceChanged(HeldPieceChanged event) {
     }
 
     default void onLinesCleared(LinesCleared event) {

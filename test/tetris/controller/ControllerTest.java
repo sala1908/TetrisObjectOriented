@@ -20,6 +20,7 @@ class ControllerTest {
 
         public void start() { calls.add("start"); }
         public void start(int startLevel) { calls.add("start" + startLevel); }
+        public void hold() { calls.add("hold"); }
         public void moveLeft() { calls.add("left"); }
         public void moveRight() { calls.add("right"); }
         public void rotate() { calls.add("rotate"); }

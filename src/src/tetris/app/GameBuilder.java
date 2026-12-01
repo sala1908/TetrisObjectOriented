@@ -26,6 +26,7 @@ import tetris.view.ColorSchemeStrategy;
 import tetris.view.DefaultColorScheme;
 import tetris.view.DevMenuBar;
 import tetris.view.GameFrame;
+import tetris.view.HoldPanel;
 import tetris.view.HueShiftColorSchemeStrategy;
 import tetris.view.NextPiecePanel;
 import tetris.view.ScorePanel;
@@ -120,11 +121,13 @@ public class GameBuilder {
 
         BoardPanel boardPanel = new BoardPanel(columns, rows, CELL_SIZE, liveColors);
         NextPiecePanel nextPanel = new NextPiecePanel(pieceFactory, liveColors, CELL_SIZE);
+        HoldPanel holdPanel = new HoldPanel(pieceFactory, liveColors, CELL_SIZE);
         ScorePanel scorePanel = new ScorePanel();
         GameLoop loop = new GameLoop(model, liveSpeed);
 
         subscribe(model, boardPanel);
         subscribe(model, nextPanel);
+        subscribe(model, holdPanel);
         subscribe(model, scorePanel);
         subscribe(model, loop);
 
@@ -136,6 +139,9 @@ public class GameBuilder {
             colorChoice.value = choice.colors();
             boardPanel.resetScheme(choice.level());
             nextPanel.resetScheme(choice.level());
+            holdPanel.resetScheme(choice.level());
+            model.setHoldEnabled(choice.holdEnabled());
+            frameRef[0].setHoldVisible(choice.holdEnabled());
             if (!inputInstalled) {
                 input.install(frameRef[0].getRootPane());
                 inputInstalled = true;
@@ -143,7 +149,7 @@ public class GameBuilder {
             frameRef[0].showGame();
             model.start(choice.level());
         });
-        GameFrame frame = new GameFrame(startPanel, boardPanel, nextPanel, scorePanel);
+        GameFrame frame = new GameFrame(startPanel, boardPanel, nextPanel, holdPanel, scorePanel);
         frameRef[0] = frame;
         if (debug) {
             frame.setJMenuBar(new DevMenuBar(model));

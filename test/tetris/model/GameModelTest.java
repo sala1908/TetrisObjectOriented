@@ -76,6 +76,39 @@ class GameModelTest {
     }
 
     @Test
+    void holdStoresPieceAndSpawnsNextThenSwapsBackOncePerPiece() {
+        GameModel model = model(10, 20, PieceType.O, PieceType.T, PieceType.I);
+        model.start();
+        events.clear();
+
+        model.hold();
+        assertEquals(PieceType.O, eventsOf(GameEvent.HeldPieceChanged.class).getLast().type());
+        assertEquals(PieceType.T, eventsOf(ActivePieceChanged.class).getLast().type());
+
+        events.clear();
+        model.hold();
+        assertTrue(events.isEmpty(), "second hold before locking is ignored");
+
+        model.hardDrop();
+        events.clear();
+        model.hold();
+        assertEquals(PieceType.I, eventsOf(GameEvent.HeldPieceChanged.class).getLast().type());
+        assertEquals(PieceType.O, eventsOf(ActivePieceChanged.class).getLast().type());
+    }
+
+    @Test
+    void holdDoesNothingWhenDisabled() {
+        GameModel model = model(10, 20, PieceType.O, PieceType.T);
+        model.setHoldEnabled(false);
+        model.start();
+        events.clear();
+
+        model.hold();
+
+        assertTrue(events.isEmpty());
+    }
+
+    @Test
     void completingARowClearsItAndScoresViaStrategy() {
         GameModel model = model(4, 6, PieceType.I, PieceType.O);
         model.start();

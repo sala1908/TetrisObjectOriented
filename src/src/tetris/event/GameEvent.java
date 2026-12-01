@@ -24,6 +24,10 @@ public sealed interface GameEvent {
     record NextPieceChanged(PieceType type) implements GameEvent {
     }
 
+    /** The held piece changed; 	ype is null when nothing is held. */
+    record HeldPieceChanged(PieceType type) implements GameEvent {
+    }
+
     record LinesCleared(int count) implements GameEvent {
     }
 

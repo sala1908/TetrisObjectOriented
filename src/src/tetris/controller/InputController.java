@@ -38,6 +38,7 @@ public class InputController {
         map.put(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0), GameCommand.SOFT_DROP);
         map.put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0), GameCommand.HARD_DROP);
         map.put(KeyStroke.getKeyStroke(KeyEvent.VK_P, 0), GameCommand.TOGGLE_PAUSE);
+        map.put(KeyStroke.getKeyStroke(KeyEvent.VK_C, 0), GameCommand.HOLD);
         map.put(KeyStroke.getKeyStroke(KeyEvent.VK_N, 0), GameCommand.NEW_GAME);
         return map;
     }

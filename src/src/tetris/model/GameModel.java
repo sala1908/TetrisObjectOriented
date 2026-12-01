@@ -34,6 +34,9 @@ public class GameModel implements GameControls, DebugControls, Subject {
     private int startLevel = 1;
     private int dropPoints;
     private int softRows;
+    private PieceType held;
+    private boolean canHold = true;
+    private boolean holdEnabled = true;
     private DropType dropType = DropType.GRAVITY;
 
     public GameModel(Board board, PieceFactory pieceFactory, PieceSource pieceSource,
@@ -67,6 +70,8 @@ public class GameModel implements GameControls, DebugControls, Subject {
         dropPoints = 0;
         softRows = 0;
         dropType = DropType.GRAVITY;
+        held = null;
+        canHold = true;
         score = 0;
         lines = (startLevel - 1) * LINES_PER_LEVEL;
         level = startLevel;
@@ -74,7 +79,13 @@ public class GameModel implements GameControls, DebugControls, Subject {
         setStatus(GameStatus.RUNNING);
         publisher.publish(new BoardChanged(board.snapshot()));
         publishScore();
+        publisher.publish(new HeldPieceChanged(null));
         spawn();
+    }
+
+    /** Turns the hold feature on or off; takes effect from the next hold press. */
+    public void setHoldEnabled(boolean enabled) {
+        this.holdEnabled = enabled;
     }
 
     @Override
@@ -165,6 +176,26 @@ public class GameModel implements GameControls, DebugControls, Subject {
         publishScore();
     }
 
+    @Override
+    public void hold() {
+        if (!isRunning() || !holdEnabled || !canHold) {
+            return;
+        }
+        PieceType current = active.type();
+        dropPoints = 0;
+        softRows = 0;
+        dropType = DropType.GRAVITY;
+        canHold = false;
+        PieceType incoming = held;
+        held = current;
+        publisher.publish(new HeldPieceChanged(held));
+        if (incoming == null) {
+            spawn();
+        } else {
+            place(incoming);
+        }
+    }
+
     private boolean isRunning() {
         return status == GameStatus.RUNNING;
     }
@@ -197,6 +228,7 @@ public class GameModel implements GameControls, DebugControls, Subject {
             level = lines / LINES_PER_LEVEL + 1;
             publisher.publish(new LinesCleared(cleared));
         }
+        canHold = true;
         publisher.publish(new PiecePlaced(earned, cleared, drop, placedCells));
         publishScore();
         spawn();
@@ -206,6 +238,10 @@ public class GameModel implements GameControls, DebugControls, Subject {
         PieceType type = next;
         next = pieceSource.next();
         publisher.publish(new NextPieceChanged(next));
+        place(type);
+    }
+
+    private void place(PieceType type) {
         active = pieceFactory.create(type, (board.width() - PIECE_BOX_WIDTH) / 2, 0);
         if (board.fits(active.cells())) {
             publishActive();

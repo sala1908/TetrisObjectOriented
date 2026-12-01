@@ -4,6 +4,7 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -33,7 +34,7 @@ public class StartPanel extends JPanel {
             + "pieces fall faster and the colors change.</html>";
     private static final String CONTROLS = "<html><b>Controls</b><br>"
             + "&larr; &rarr; move<br>&uarr; rotate<br>&darr; soft drop<br>"
-            + "Space hard drop<br>P pause<br>N new game</html>";
+            + "Space hard drop<br>C hold piece<br>P pause<br>N new game</html>";
 
     private final JSpinner level = new JSpinner(new SpinnerNumberModel(1, 1, MAX_START_LEVEL, 1));
     private final JButton start = new JButton("Start Game");
@@ -63,6 +64,8 @@ public class StartPanel extends JPanel {
         JComboBox<Option<SpeedStrategy>> speedBox = addChoice("Gravity: ", speeds);
         JComboBox<Option<PieceSource>> pieceBox = addChoice("Pieces: ", pieces);
         JComboBox<Option<ColorSchemeStrategy>> themeBox = addChoice("Colors: ", themes);
+        JCheckBox holdBox = new JCheckBox("Allow holding a piece (C)", true);
+        add(left(holdBox));
         SchemePreviewPanel preview = new SchemePreviewPanel(themes.get(0).value().forLevel(1));
         themeBox.addActionListener(e -> preview.setScheme(selected(themeBox).forLevel(1)));
         add(Box.createVerticalStrut(8));
@@ -70,7 +73,7 @@ public class StartPanel extends JPanel {
         add(Box.createVerticalStrut(16));
 
         start.addActionListener(e -> onStart.accept(new StartChoice((Integer) level.getValue(), selected(speedBox),
-                selected(pieceBox), selected(themeBox))));
+                selected(pieceBox), selected(themeBox), holdBox.isSelected())));
         add(left(start));
     }
 
